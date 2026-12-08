@@ -384,8 +384,9 @@ def main():
     parser.add_argument("xnu_root", type=Path)
     parser.add_argument("--cc", default="cc")
     args = parser.parse_args()
-    # The kernel builder exports an iPhoneOS/fakeroot SDKROOT. This program
-    # runs on the build host and needs its host SDK, headers and ASan runtime.
+    # The builder puts the direct Xcode compiler first in PATH. Select the
+    # host SDK explicitly; this test needs host headers and the ASan runtime,
+    # independently of any SDKROOT used by the kernel build.
     host_env = os.environ.copy()
     host_flags = []
     if platform.system() == "Darwin":

@@ -1,4 +1,4 @@
-# A3 J3-rebase active handoff — 2026-12-08, v0.43 in progress
+# A3 J3-rebase active handoff — 2026-12-08, v0.43 kernel built; IMG pending
 
 Continue branch `experiment/a3-j3-first-rebase-20261125`, not main (Redmi).
 User confirmed v0.42 last tested. Base source 31cc5033e43861d722af35eb93f73cd49c340400;
@@ -26,10 +26,21 @@ retrieved from CI artifact15155635305 via GitHub connector after gh download
 hit expired/forbidden blob access. Kernel remains compile-only in isolation.
 
 BUILD1: source676e82754d18a079c860d510f7580cc241e3a3c0, CI48009100870
-failed in the new host C test before native compile: inherited kernel SDKROOT
-made macOS cc unable to find assert.h. The harness now explicitly selects the
+failed in the new host C test before native compile: direct Xcode cc from
+the builder PATH lacked an explicit host SDK and could not find assert.h. The harness now explicitly selects the
 macOS host SDK with xcrun/-isysroot, leaving kernel SDK selection unchanged.
-NEXT: rerun full macOS build and record results.
+BUILD2 PASSED: source530b1a2e63cd64aa7422b30676865f3d98e6792c,
+https://github.com/appleckae2510/ios-a5xelte/actions/runs/48009421657
+job147283450023, build8m13s. Native host diagnostic C test passed on macOS,
+full XNU compile/link and A3_J3_USERSPACE_V043 binary marker all succeeded.
+Artifact16144757546 ZIP SHA256:
+c209066fda3eece9bb4ad1297fb04f8b275b94f8cfd1df05893511998db40aeb
+Kernel xnu/out-v043/kernel.a3-j3-rebase.NOT-FLASHABLE, 17058408 bytes,
+SHA256 c80baf4597786aa9b1bb9f08eb23075338402fccfaf6e2e49164d70e2263f98c.
+ZIP and inner kernel checksums verified. Repacked this actual new Mach-O
+into a SYNTHETIC test envelope; segment/CRC/entry and explicit cache option
+checks pass. No synthetic image was delivered as a device image.
+NEXT: real template image and complete boot error required.
 Need user's last v0.42 IMG to preserve loader/DTBH/ADT/root setup, and current
 complete boot photo/log to establish actual failure. Do not invent missing
 asset bytes or report a hardware boot based on compilation/host tests.

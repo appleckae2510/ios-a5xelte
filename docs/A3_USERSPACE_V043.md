@@ -85,3 +85,27 @@ Local validation covers native diagnostic C with ASan/UBSan and synthetic
 image envelopes (including a real v0.42 Mach-O). It does not execute Apple
 userland, model eMMC hardware, or establish a boot to SpringBoard. A real
 previous IMG and the next complete boot log/photo remain required.
+
+## Final build evidence (2026-12-08)
+
+Native source: `530b1a2e63cd64aa7422b30676865f3d98e6792c`.
+[CI 48009421657](https://github.com/appleckae2510/ios-a5xelte/actions/runs/48009421657)
+passed host diagnostic C tests on macOS, the full XNU compile/link and the
+v0.43 binary marker check (job 147283450023, 8m13s).
+
+Kernel: 17,058,408 bytes, SHA256
+`c80baf4597786aa9b1bb9f08eb23075338402fccfaf6e2e49164d70e2263f98c`.
+Artifact 16144757546 ZIP SHA256
+`c209066fda3eece9bb4ad1297fb04f8b275b94f8cfd1df05893511998db40aeb`.
+Both downloaded ZIP and inner checksum were verified. The actual new kernel
+also passed repacking into a **synthetic test envelope**; that envelope is
+not a device image and was not delivered. The eight packer tests pass.
+
+Initial run 48009100870 failed before XNU compilation because the host test
+used direct Xcode cc without an explicit macOS SDK. The harness now selects
+the host SDK with xcrun/-isysroot. The exact-name matching change narrows the
+previous working prefix match; it is not evidence of a fixed launchd crash.
+
+**Still pending:** the user's actual v0.42 IMG, a complete current boot
+photo/log, generation/verification of a real v0.43 IMG, and a physical boot
+test. No claim that all boot errors or launchd itself have been repaired.
