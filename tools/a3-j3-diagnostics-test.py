@@ -6,6 +6,8 @@ It does not emulate XNU's locking, userland, storage, or hardware. Supply the
 XNU tree after the pinned donor series and tools/a3-j3-rebase.py were applied.
 """
 import argparse
+import os
+import platform
 from pathlib import Path
 import re
 import subprocess
@@ -382,6 +384,18 @@ def main():
     parser.add_argument("xnu_root", type=Path)
     parser.add_argument("--cc", default="cc")
     args = parser.parse_args()
+    # The kernel builder exports an iPhoneOS/fakeroot SDKROOT. This program
+    # runs on the build host and needs its host SDK, headers and ASan runtime.
+    host_env = os.environ.copy()
+    host_flags = []
+    if platform.system() == "Darwin":
+        host_env.pop("SDKROOT", None)
+        host_env.pop("IPHONEOS_DEPLOYMENT_TARGET", None)
+        host_sdk = subprocess.check_output(
+            ["xcrun", "--sdk", "macosx", "--show-sdk-path"],
+            env=host_env, text=True).strip()
+        host_env["SDKROOT"] = host_sdk
+        host_flags = ["-isysroot", host_sdk]
     exits = (args.xnu_root / "bsd/kern/kern_exit.c").read_text()
     generic = (args.xnu_root / "bsd/kern/sys_generic.c").read_text()
     vfs = (args.xnu_root / "bsd/vfs/vfs_syscalls.c").read_text()
@@ -397,15 +411,15 @@ static int test_mount_tail(struct proc *p, struct __mac_mount_args *uap,
         source, binary = Path(temp) / "test.c", Path(temp) / "test"
         source.write_text(program)
         version = subprocess.run([args.cc, "--version"], check=True,
-                                 capture_output=True, text=True).stdout.lower()
+                                 capture_output=True, text=True, env=host_env).stdout.lower()
         # snprintf deliberately retains the visible prefix in an 84-byte row.
         # GCC warns about that bounded truncation; Clang has no such option.
         truncation_flag = [] if "clang" in version else ["-Wno-format-truncation"]
         subprocess.run([args.cc, "-std=c11", "-Wall", "-Wextra", "-Werror",
-                        *truncation_flag, "-fsanitize=address,undefined",
+                        *host_flags, *truncation_flag, "-fsanitize=address,undefined",
                         "-fno-omit-frame-pointer",
-                        str(source), "-o", str(binary)], check=True)
-        subprocess.run([str(binary)], check=True)
+                        str(source), "-o", str(binary)], check=True, env=host_env)
+        subprocess.run([str(binary)], check=True, env=host_env)
 
 
 if __name__ == "__main__":

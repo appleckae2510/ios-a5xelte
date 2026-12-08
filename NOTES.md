@@ -25,7 +25,11 @@ The real v0.42 kernel is xnu/out-v042/kernel.a3-j3-rebase.NOT-FLASHABLE,
 retrieved from CI artifact15155635305 via GitHub connector after gh download
 hit expired/forbidden blob access. Kernel remains compile-only in isolation.
 
-NEXT: full macOS native build, record source/run/results here, fetch output.
+BUILD1: source676e82754d18a079c860d510f7580cc241e3a3c0, CI48009100870
+failed in the new host C test before native compile: inherited kernel SDKROOT
+made macOS cc unable to find assert.h. The harness now explicitly selects the
+macOS host SDK with xcrun/-isysroot, leaving kernel SDK selection unchanged.
+NEXT: rerun full macOS build and record results.
 Need user's last v0.42 IMG to preserve loader/DTBH/ADT/root setup, and current
 complete boot photo/log to establish actual failure. Do not invent missing
 asset bytes or report a hardware boot based on compilation/host tests.
