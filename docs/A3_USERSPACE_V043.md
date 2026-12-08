@@ -109,3 +109,25 @@ previous working prefix match; it is not evidence of a fixed launchd crash.
 **Still pending:** the user's actual v0.42 IMG, a complete current boot
 photo/log, generation/verification of a real v0.43 IMG, and a physical boot
 test. No claim that all boot errors or launchd itself have been repaired.
+
+## Real-template delivery (2026-12-08, supersedes missing-template status)
+
+The user supplied the v0.42 IMG, SHA256
+`c125c1c695b870cc173036596c746f1b15101f29dc427b7beec0591aad53505a`.
+Its actual boot arguments **lack** `launchd_unsecure_cache=1`; it already opts
+into USERDATA writes. The real v0.43 DEV IMG explicitly adds the documented
+launchd development-cache path. This is a plausible repeated AMFI-service
+blocker, not confirmation of the unseen crash reason.
+
+The real Samsung kernel field includes a zero-only tail outside the wrapper
+CRC. The packer now checks that tail, preserves the existing 24,905,984-byte
+slot, retains the original loader allocation and auxiliary RAM addresses when
+the replacement fits. The entire loader and Apple device tree are therefore
+byte-identical in this output. All ten loaded kernel segments match the
+linked v0.43 kernel; Android ramdisk/DTBH, RAMDisk/TrustCache bytes and all
+other boot arguments are preserved. Ten packer regression tests pass.
+
+Final image: `Galaxy-A3-A320FL-BOOT-v0.43-DEV.img`, 26,712,080 bytes, SHA256
+`0305a909384eb0367943780bf7c070459393ceefb6a9478ea424eab1838d49a3`.
+No physical boot has been performed. The next step is a BOOT-only trial and
+the complete new boot error/photo, not reinstalling USERDATA.

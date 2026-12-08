@@ -112,6 +112,36 @@ class J3Repack(unittest.TestCase):
         self.assertFalse(report['phone_boot_tested'])
         self.assertLess(struct.unpack_from('<Q', new[1], 16)[0], 32*1024*1024)
 
+    def test_preserves_padded_samsung_slot_and_loader_allocation(self):
+        _, combined, _, _ = repack.boot.unpack_boot(self.template)
+        combined = bytearray(combined) + bytes(2688)
+        struct.pack_into('<Q', combined, 16, repack.align(len(combined) + 0x10000))
+        template = repack.boot.repack_boot(self.template, bytes(combined))
+        result, report = repack.repack(template, kernel())
+        self.assertEqual(len(result), len(template))
+        self.assertTrue(report['samsung_kernel_slot_preserved'])
+        self.assertTrue(report['loader_byte_identical'])
+        old, new = repack.image_payload(template), repack.image_payload(result)
+        self.assertEqual(old[1:4], new[1:4])
+        self.assertEqual(struct.unpack_from('<I', old[0], 8),
+                         struct.unpack_from('<I', new[0], 8))
+        self.assertGreater(report['payload_zero_padding_bytes'], 0)
+        damaged = bytearray(combined); damaged[-1] = 1
+        invalid = repack.boot.repack_boot(self.template, bytes(damaged))
+        with self.assertRaisesRegex(ValueError, 'padding'):
+            repack.image_payload(invalid)
+        struct.pack_into('<I', damaged, repack.LOADER_SIZE + 8, len(damaged))
+        invalid = repack.boot.repack_boot(self.template, bytes(damaged))
+        with self.assertRaisesRegex(ValueError, 'length/CRC'):
+            repack.image_payload(invalid)
+
+    def test_kernel_shrink_keeps_original_auxiliary_addresses(self):
+        result, report = repack.repack(self.template, kernel())
+        old, new = repack.image_payload(self.template), repack.image_payload(result)
+        self.assertEqual(adt.serialize(old[5]['root']), adt.serialize(new[5]['root']))
+        self.assertEqual(old[5]['end'], new[5]['end'])
+        self.assertFalse(report['payload']['auxiliary_relocated'])
+
     def test_rejects_bad_crc_length_and_android_digest(self):
         damaged = bytearray(self.old); damaged[-1] ^= 1
         source = bytearray(self.template)

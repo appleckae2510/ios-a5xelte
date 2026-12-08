@@ -1,49 +1,57 @@
-# A3 J3-rebase active handoff — 2026-12-08, v0.43 kernel built; IMG pending
+# A3 J3-rebase active handoff — 2026-12-08, real v0.43 DEV IMG delivered
 
 Continue branch `experiment/a3-j3-first-rebase-20261125`, not main (Redmi).
-User confirmed v0.42 last tested. Base source 31cc5033e43861d722af35eb93f73cd49c340400;
-last successful native CI 45898642276 (2026-11-26). Shared chat read successfully,
-but later tool-only answers and device photos are missing. No phone connected.
-No previous boot IMG/diagnostic bundle exists in this new workspace.
+User tested v0.42, then uploaded Galaxy-A3-v0.42-Verified.zip (ZIP SHA256
+cc68d01d993a14ef75191a74306d88c3d5c5c4f0faf7471c88e8a5d0a8371267).
+Real input IMG SHA256 c125c1c695b870cc173036596c746f1b15101f29dc427b7beec0591aad53505a,
+26712080 bytes. Verified uploaded report, ZIP CRC, Android SHA1, payload CRC,
+all ten old loaded kernel segments against the actual v0.42 CI kernel.
+Input private bytes remain ignored in research/a3-v042-template/template.img.
+No device is connected. Latest actual boot photo remains unavailable.
 
-Fixed provable v0.42 diagnostic failures: long abort prefix retention,
-common write/writev stderr observations, mount
-process/PID/PPID/phase observations independent of PID3. See
-`docs/A3_USERSPACE_V043.md`. New compatible J3/A3 repacker + explicit recorded
-launchd development-cache path; inherited storage-write settings unchanged.
-Full-name matching narrows an already working 16-byte prefix comparison.
-An initial claim that this comparison never matched was disproved with a
-native C negative control and corrected to the user.
-No claim that the current unknown launchd abort is fixed. Historical
-"Unable to find AMFI" workaround is evidence from older A3 boot trials only.
+OBSERVED REAL INPUT: bootargs contain emmcwrite=1/rootrw=1 but lack
+launchd_unsecure_cache=1. Historical A3Y17LTE_PROGRESS.md documents cache-loader
+PID23 abort "Unable to find AMFI", then success sending launchd cache after
+that development flag. New real IMG appends it explicitly; this SKIPS launchd
+job-cache signature/AMFI validation. It does not supply an AMFI service or
+prove the current unknown crash has the same cause. Storage-write flags are
+inherited unchanged. No Apple program or iOS root image was patched here.
 
-Local validation: 179 pinned donor patches + full A3 overlay staged from
-pristine pinned XNU in research/xnu-v043. Native injected diagnostic C tests
-pass under ASan/UBSan; 8 repacker tests pass including the real v0.42 Mach-O
-in a synthetic envelope. No real device image has been produced or flashed.
-The real v0.42 kernel is xnu/out-v042/kernel.a3-j3-rebase.NOT-FLASHABLE,
-retrieved from CI artifact15155635305 via GitHub connector after gh download
-hit expired/forbidden blob access. Kernel remains compile-only in isolation.
-
-BUILD1: source676e82754d18a079c860d510f7580cc241e3a3c0, CI48009100870
-failed in the new host C test before native compile: direct Xcode cc from
-the builder PATH lacked an explicit host SDK and could not find assert.h. The harness now explicitly selects the
-macOS host SDK with xcrun/-isysroot, leaving kernel SDK selection unchanged.
-BUILD2 PASSED: source530b1a2e63cd64aa7422b30676865f3d98e6792c,
+KERNEL: source530b1a2e63cd64aa7422b30676865f3d98e6792c,
 https://github.com/appleckae2510/ios-a5xelte/actions/runs/48009421657
-job147283450023, build8m13s. Native host diagnostic C test passed on macOS,
-full XNU compile/link and A3_J3_USERSPACE_V043 binary marker all succeeded.
-Artifact16144757546 ZIP SHA256:
-c209066fda3eece9bb4ad1297fb04f8b275b94f8cfd1df05893511998db40aeb
-Kernel xnu/out-v043/kernel.a3-j3-rebase.NOT-FLASHABLE, 17058408 bytes,
-SHA256 c80baf4597786aa9b1bb9f08eb23075338402fccfaf6e2e49164d70e2263f98c.
-ZIP and inner kernel checksums verified. Repacked this actual new Mach-O
-into a SYNTHETIC test envelope; segment/CRC/entry and explicit cache option
-checks pass. No synthetic image was delivered as a device image.
-NEXT: real template image and complete boot error required.
-Need user's last v0.42 IMG to preserve loader/DTBH/ADT/root setup, and current
-complete boot photo/log to establish actual failure. Do not invent missing
-asset bytes or report a hardware boot based on compilation/host tests.
+job147283450023, full native compile/link/version marker PASS (8m13s).
+Native diagnostic C ASan/UBSan tests passed on Linux and macOS. Kernel
+xnu/out-v043/kernel.a3-j3-rebase.NOT-FLASHABLE, 17058408 bytes, SHA256
+c80baf4597786aa9b1bb9f08eb23075338402fccfaf6e2e49164d70e2263f98c.
+Fixed long abort reason loss, missing writev stderr observation, and mount
+PID/PPID/phase context. Exact-name matching only narrows the old working
+16-byte prefix; an earlier contrary diagnosis was corrected to the user.
+First CI48009100870 failed because direct Xcode cc lacked host SDK headers;
+explicit macOS -isysroot repaired the host test before successful BUILD2.
+
+REAL OUTPUT: /workspace/Galaxy-A3-A320FL-BOOT-v0.43-DEV.img,
+26712080 bytes, SHA256
+0305a909384eb0367943780bf7c070459393ceefb6a9478ea424eab1838d49a3.
+Matching .json report is beside it. Repacker learned the real template's
+fixed Android kernel slot and 2688-byte zero padding. Final slot stays
+24905984 bytes, final tail is 2704 zero bytes. Nonzero tails are rejected.
+Loader is byte-identical including Image allocation. Android ramdisk/DTBH,
+complete serialized Apple DT, both auxiliary byte strings AND their memory
+addresses and kernel_end are preserved. Only kernel bytes, payload command
+line, padding, CRC and outer Android digest change. Kernel segments match
+the linked native v0.43 kernel. Ten packer regression tests pass. No known
+partition-size assumption beyond the actual previous IMG size is needed.
+
+DELIVERY: /workspace/Galaxy-A3-v0.43-DEV.zip contains the real IMG, JSON report,
+TWRP instructions and checksums. Not an install ZIP; extract and use IMG.
+No phone flash or filesystem write performed here; USERDATA writable boot
+profile can modify the installed iOS filesystem. Keep original BOOT and full
+external USERDATA backup. Flash only BOOT, never recovery or bootloaders.
+
+NEXT: user hardware trial and full new boot photo/log, especially cache-loader
+abort text, REASON ns/code, EXIT proc/pid, or "Cache sent to launchd successfully".
+Actual successful userspace/SpringBoard boot, peripherals and filesystem
+consistency remain unverified. Do not equate packaging/CI with device boot.
 
 --- Previous handoffs below (superseded for active J3 work) ---
 
