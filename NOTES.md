@@ -1,3 +1,37 @@
+# A3 J3-rebase active handoff — 2026-12-08, v0.43 in progress
+
+Continue branch `experiment/a3-j3-first-rebase-20261125`, not main (Redmi).
+User confirmed v0.42 last tested. Base source 31cc5033e43861d722af35eb93f73cd49c340400;
+last successful native CI 45898642276 (2026-11-26). Shared chat read successfully,
+but later tool-only answers and device photos are missing. No phone connected.
+No previous boot IMG/diagnostic bundle exists in this new workspace.
+
+Fixed provable v0.42 diagnostic failures: long abort prefix retention,
+common write/writev stderr observations, mount
+process/PID/PPID/phase observations independent of PID3. See
+`docs/A3_USERSPACE_V043.md`. New compatible J3/A3 repacker + explicit recorded
+launchd development-cache path; inherited storage-write settings unchanged.
+Full-name matching narrows an already working 16-byte prefix comparison.
+An initial claim that this comparison never matched was disproved with a
+native C negative control and corrected to the user.
+No claim that the current unknown launchd abort is fixed. Historical
+"Unable to find AMFI" workaround is evidence from older A3 boot trials only.
+
+Local validation: 179 pinned donor patches + full A3 overlay staged from
+pristine pinned XNU in research/xnu-v043. Native injected diagnostic C tests
+pass under ASan/UBSan; 8 repacker tests pass including the real v0.42 Mach-O
+in a synthetic envelope. No real device image has been produced or flashed.
+The real v0.42 kernel is xnu/out-v042/kernel.a3-j3-rebase.NOT-FLASHABLE,
+retrieved from CI artifact15155635305 via GitHub connector after gh download
+hit expired/forbidden blob access. Kernel remains compile-only in isolation.
+
+NEXT: full macOS native build, record source/run/results here, fetch output.
+Need user's last v0.42 IMG to preserve loader/DTBH/ADT/root setup, and current
+complete boot photo/log to establish actual failure. Do not invent missing
+asset bytes or report a hardware boot based on compilation/host tests.
+
+--- Previous handoffs below (superseded for active J3 work) ---
+
 # A3Y17LTE active handoff — 2026-11-21, BOOT v0.14 DEV delivered
 
 Latest physical evidence: photo IMG_7B65C14B-9B7F-4D87-AD1E-AD04B87E698E.jpeg

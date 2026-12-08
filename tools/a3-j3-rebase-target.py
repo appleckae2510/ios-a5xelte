@@ -12,7 +12,7 @@ def prepare(s):
     xt = "-sdk iphoneos SUPPORTED_PLATFORMS=iphoneos IPHONEOS_DEPLOYMENT_TARGET=16.7"
     s = edit(s, 'if [ ! -d "${KDKROOT}" ]; then', 'if [ "$MACHINE_CONFIG" != J3Y17LTE ] && [ ! -d "${KDKROOT}" ]; then', 3)
     s = edit(s, '    if [ ! -d "$KDKROOT" ]; then', '    if [ "$MACHINE_CONFIG" = J3Y17LTE ]; then\n        info "J3 open-source target; KDK unused"\n        return\n    fi\n    if [ ! -d "$KDKROOT" ]; then')
-    s = edit(s, '    patches\n    venv', '    patches\n    python3 "../tools/a3-j3-rebase.py" "$WORK_DIR/xnu"\n    venv')
+    s = edit(s, '    patches\n    venv', '    patches\n    python3 "../tools/a3-j3-rebase.py" "$WORK_DIR/xnu"\n    python3 "../tools/a3-j3-diagnostics-test.py" "$WORK_DIR/xnu"\n    venv')
     s = edit(s, 'make installhdrs SDKROOT=macosx ARCH_CONFIGS="X86_64 ARM64"', f"make installhdrs {target} ARCH_CONFIGS=ARM64")
     s = edit(s, "SDKROOT=macosx TARGET_CONFIGS=", f"{target} TARGET_CONFIGS=", 3)
     s = edit(s, "xcodebuild installhdrs -sdk macosx", f"xcodebuild installhdrs {xt}", 2)

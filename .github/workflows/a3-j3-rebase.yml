@@ -94,6 +94,7 @@ jobs:
           K=dxb/build/xnu.obj/DEVELOPMENT_ARM64_J3Y17LTE/mach.development.j3y17lte
           test -s "$K"
           grep -aq A3_J3_REBASE_V1 "$K"
+          grep -aq A3_J3_USERSPACE_V043 "$K"
           mkdir -p compile-only
           cp "$K" compile-only/kernel.a3-j3-rebase.NOT-FLASHABLE
           shasum -a 256 compile-only/* > compile-only/SHA256SUMS

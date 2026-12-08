@@ -194,7 +194,7 @@ def adt_dram(adt_blob):
 
 
 def build(kernel_path, adt_path, cmdline, ramdisk_path=None, *, a3_static_cache=None, a3_app_cache=None, a3_system_cache=None):
-    buf = bytearray(open(kernel_path, 'rb').read())
+    buf = bytearray(Path(kernel_path).read_bytes())
     m = parse_macho(buf)
     nfix = apply_chained_fixups(buf, m)
     segs = [s for s in m['segs'] if s['vmsize']]
@@ -206,7 +206,7 @@ def build(kernel_path, adt_path, cmdline, ramdisk_path=None, *, a3_static_cache=
     kernel_end = max(s['vmaddr'] + s['vmsize'] for s in segs)
     kernel_end = (kernel_end + PAGE - 1) & ~(PAGE - 1)
 
-    adt_blob = open(adt_path, 'rb').read()
+    adt_blob = Path(adt_path).read_bytes()
     # The ADT decides where the kernel's RAM is (mkadt.py --highmem).
     if (a3_app_cache is None) != (a3_system_cache is None):
         raise ValueError('both original Cryptex components are required')
@@ -218,7 +218,7 @@ def build(kernel_path, adt_path, cmdline, ramdisk_path=None, *, a3_static_cache=
     pieces = [(s['vmaddr'], s['vmsize'], buf[s['fileoff']:s['fileoff'] + s['filesize']]) for s in segs]
     ramdisk = None
     if ramdisk_path:
-        image = open(ramdisk_path, 'rb').read()
+        image = Path(ramdisk_path).read_bytes()
         rd_size = (len(image) + PAGE - 1) & ~(PAGE - 1)
         rd_va = kernel_end
         kernel_end = rd_va + rd_size
@@ -277,7 +277,7 @@ if __name__ == '__main__':
     ap.add_argument('--ramdisk', help='root image for md0 (boot with rd=md0)')
     a = ap.parse_args()
     blob, info = build(a.kernel, a.adt, a.cmdline, a.ramdisk)
-    open(a.out, 'wb').write(blob)
+    Path(a.out).write_bytes(blob)
     for k, v in info.items():
         if k != 'segs':
             print(f'{k}: {v}')

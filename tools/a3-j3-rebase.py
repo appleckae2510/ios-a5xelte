@@ -384,6 +384,72 @@ def prepare(root):
         ("\tint error = write_internal(p, uap->fd, uap->cbuf, uap->nbyte, (off_t)-1, 0,\n\t           NULL, retval);",
          "\tif (uap->fd == 2 && strncmp(p->p_name, \"launchd_cache_lo\", 16) == 0 && uap->nbyte != 0) {\n\t\tchar a3_stderr[84] = {0};\n\t\tsize_t a3_n = MIN((size_t)uap->nbyte, sizeof(a3_stderr) - 1);\n\t\tif (copyin(uap->cbuf, a3_stderr, a3_n) == 0) {\n\t\t\tfor (size_t j = 0; j < a3_n; ++j) {\n\t\t\t\tunsigned char c = (unsigned char)a3_stderr[j];\n\t\t\t\tif (c < 32 || c > 126) a3_stderr[j] = ' ';\n\t\t\t}\n\t\t\textern void sweet_early_mark(unsigned int, const char *);\n\t\t\tsweet_early_mark(407u, a3_stderr);\n\t\t}\n\t}\n\tint error = write_internal(p, uap->fd, uap->cbuf, uap->nbyte, (off_t)-1, 0,\n\t           NULL, retval);"),
     ]
+    # A3 v0.43: retain long abort messages and identify exact process names.
+    # The original 16-byte prefix did match, but also matched longer names.
+    # Diagnostic copy failures must never replace a syscall's own result.
+    changes["iokit/Kernel/arm/SweetPlatformExpert.cpp"] += [
+        ("A3_J3_REBASE_V1: starting", "A3_J3_REBASE_V1 A3_J3_USERSPACE_V043: starting"),
+    ]
+    changes["bsd/kern/kern_exit.c"] += [
+        ('strncmp(cur_proc->p_name, "launchd_cache_lo", 16) == 0',
+         'proc_getpid(cur_proc) == 1 || strcmp(cur_proc->p_name, "launchd_cache_loader") == 0'),
+        ('if (args->reason_string && copyinstr(args->reason_string, a3_abort, sizeof(a3_abort), &a3_len) == 0) {',
+         'int a3_copy_error = args->reason_string ? copyinstr(args->reason_string, a3_abort, sizeof(a3_abort) - 1, &a3_len) : EFAULT;\n\t\ta3_abort[sizeof(a3_abort) - 1] = 0;\n\t\tif (a3_copy_error == 0 || a3_copy_error == ENAMETOOLONG) {'),
+        ('"EXIT: %.16s pid=%d signal=%d status=%d", p->p_name, proc_getpid(p), WTERMSIG(rv), WEXITSTATUS(rv)',
+         '"EXIT %.24s pid=%d ppid=%d sig=%d status=%d", p->p_name, proc_getpid(p), p->p_ppid, WIFSIGNALED(rv) ? WTERMSIG(rv) : 0, WIFEXITED(rv) ? WEXITSTATUS(rv) : 0'),
+    ]
+    # Tee write and writev in their common path. Inspect the vectors without
+    # consuming/duplicating the uio or allocating memory. Bound both bytes and
+    # vectors (including empty vectors); never copy a kernel-space uio via copyin.
+    old_stderr = changes["bsd/kern/sys_generic.c"][-1][1].split("\tint error = write_internal", 1)[0]
+    stderr = """
+\t/* A3_J3_USERSPACE_V043: bounded early-boot stderr, write + writev. */
+\tif (fd == 2 && uio_isuserspace(uio) &&
+\t    (proc_getpid(p) == 1 || strcmp(p->p_name, "launchd_cache_loader") == 0 ||
+\t    strcmp(p->p_name, "mount") == 0 || strcmp(p->p_name, "mount_hfs") == 0)) {
+\t\tchar a3_stderr[84] = {0};
+\t\tsize_t a3_n = 0;
+\t\tfor (int i = 0; i < uio_iovcnt(uio) && i < 16 && a3_n < sizeof(a3_stderr) - 1; i++) {
+\t\t\tuser_addr_t a3_base;
+\t\t\tuser_size_t a3_len;
+\t\t\tif (uio_getiov(uio, i, &a3_base, &a3_len) != 0) break;
+\t\t\tsize_t a3_take = (size_t)MIN(a3_len, sizeof(a3_stderr) - 1 - a3_n);
+\t\t\tif (a3_take && copyin(a3_base, a3_stderr + a3_n, a3_take) != 0) break;
+\t\t\ta3_n += a3_take;
+\t\t}
+\t\tif (a3_n) {
+\t\t\tfor (size_t j = 0; j < a3_n; ++j) {
+\t\t\t\tunsigned char c = (unsigned char)a3_stderr[j];
+\t\t\t\tif (c < 32 || c > 126) a3_stderr[j] = ' ';
+\t\t\t}
+\t\t\ta3_stderr[a3_n] = 0;
+\t\t\textern void sweet_early_mark(unsigned int, const char *);
+\t\t\tsweet_early_mark(407u, a3_stderr);
+\t\t}
+\t}
+"""
+    changes["bsd/kern/sys_generic.c"] += [
+        (old_stderr, ""),
+        ('writev_internal(struct proc *p, int fd, uio_t uio, int flags,\n    guardid_t *puguard, user_ssize_t *retval)\n{',
+         'writev_internal(struct proc *p, int fd, uio_t uio, int flags,\n    guardid_t *puguard, user_ssize_t *retval)\n{' + stderr),
+    ]
+    changes["bsd/vfs/vfs_syscalls.c"] += [
+        ('\tint need_nameidone = 0;', '\tint need_nameidone = 0;\n\tconst char *a3_mount_phase = "target";'),
+        ('\terror = mount_common(fstypename, pvp, vp, &nd.ni_cnd, uap->data, flags, 0,',
+         '\ta3_mount_phase = "mount_common";\n\terror = mount_common(fstypename, pvp, vp, &nd.ni_cnd, uap->data, flags, 0,'),
+        ('if (proc_getpid(p) == 3) {', 'if (error != 0 || proc_getpid(p) <= 32) {'),
+        ('\t\tsweet_early_mark(402u, a3_mount_line);',
+         '\t\tsweet_early_mark(402u, a3_mount_line);\n\t\t(void)snprintf(a3_mount_line, sizeof(a3_mount_line), "MOUNT %.24s pid=%d ppid=%d phase=%s", p->p_name, proc_getpid(p), p->p_ppid, a3_mount_phase);\n\t\tsweet_early_mark(408u, a3_mount_line);'),
+        ('if (a3_copy_error == 0) {',
+         'a3_source[sizeof(a3_source) - 1] = 0;\n\t\t\tif (a3_copy_error == 0 || a3_copy_error == ENAMETOOLONG) {'),
+        ('if (copyinstr(uap->path, a3_mount_path, sizeof(a3_mount_path), &a3_path_len)) {',
+         'int a3_path_error = copyinstr(uap->path, a3_mount_path, sizeof(a3_mount_path) - 1, &a3_path_len);\n\t\ta3_mount_path[sizeof(a3_mount_path) - 1] = 0;\n\t\tif (a3_path_error && a3_path_error != ENAMETOOLONG) {'),
+    ]
+    changes["osfmk/arm64/sweet_early.c"] += [
+        ('stage > 407', 'stage > 408'),
+        ('stage <= 407u', 'stage <= 408u'),
+        ('unsigned int y0 = stage == 404u ?', 'unsigned int y0 = stage == 408u ? 240u : stage == 404u ?'),
+    ]
     # Stage all edits before writing; never silently skip a failed anchor.
     staged = {}
     for rel, pairs in changes.items():
